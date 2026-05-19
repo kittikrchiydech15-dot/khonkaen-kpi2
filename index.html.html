@@ -1,0 +1,510 @@
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans, sans-serif); font-size: 14px; color: var(--color-text-primary); background: transparent; }
+h2.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+.wrap { padding: 1rem 0; }
+.tab-row { display: flex; border-bottom: 0.5px solid var(--color-border-tertiary); margin-bottom: 1rem; }
+.tab { padding: 8px 18px; cursor: pointer; font-size: 13px; color: var(--color-text-secondary); border-bottom: 2px solid transparent; margin-bottom: -0.5px; display: flex; align-items: center; gap: 6px; }
+.tab.active { color: #185FA5; border-bottom-color: #185FA5; font-weight: 500; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+.card-title { font-size: 14px; font-weight: 500; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+.card-title i { font-size: 17px; color: #185FA5; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.three { grid-template-columns: 1fr 1fr 1fr; }
+.fg { display: flex; flex-direction: column; gap: 4px; }
+.fg.full { grid-column: 1 / -1; }
+label { font-size: 12px; color: var(--color-text-secondary); font-weight: 500; }
+.req { color: #A32D2D; }
+input[type=text], input[type=number], input[type=date], select, textarea {
+  width: 100%; padding: 7px 10px; border: 0.5px solid var(--color-border-secondary);
+  border-radius: var(--border-radius-md); font-size: 13px; font-family: inherit;
+  background: var(--color-background-primary); color: var(--color-text-primary); outline: none;
+}
+input:focus, select:focus, textarea:focus { border-color: #185FA5; box-shadow: 0 0 0 2px rgba(24,95,165,0.1); }
+textarea { resize: vertical; min-height: 64px; line-height: 1.6; }
+.divider { border: none; border-top: 0.5px solid var(--color-border-tertiary); grid-column: 1/-1; }
+
+/* ===== ประเภทตัวชี้วัด ===== */
+.type-toggle { display: flex; gap: 8px; }
+.type-btn { flex: 1; padding: 8px 14px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); cursor: pointer; font-size: 13px; font-family: inherit; background: var(--color-background-secondary); color: var(--color-text-primary); display: flex; align-items: center; justify-content: center; gap: 7px; transition: all 0.12s; }
+.type-btn:hover { border-color: #185FA5; }
+.type-btn.sel-m { background: #E6F1FB; color: #0C447C; border-color: #185FA5; font-weight: 500; }
+.type-btn.sel-o { background: #EAF3DE; color: #27500A; border-color: #3B6D11; font-weight: 500; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dot-m { background: #185FA5; }
+.dot-o { background: #3B6D11; }
+
+/* ===== district panel ===== */
+.district-panel { display: none; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); overflow: hidden; margin-top: 6px; }
+.district-panel.show { display: block; }
+.dp-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--color-background-secondary); border-bottom: 0.5px solid var(--color-border-tertiary); font-size: 12px; font-weight: 500; }
+.dp-header-left { display: flex; align-items: center; gap: 8px; }
+.dp-all-btn { padding: 3px 10px; border: 0.5px solid var(--color-border-secondary); border-radius: 99px; font-size: 11px; cursor: pointer; background: var(--color-background-primary); font-family: inherit; color: var(--color-text-primary); transition: all 0.1s; }
+.dp-all-btn:hover { background: var(--color-background-tertiary); }
+.dp-all-btn.checked-m { background: #185FA5; color: #fff; border-color: #185FA5; }
+.dp-all-btn.checked-o { background: #3B6D11; color: #fff; border-color: #3B6D11; }
+.dp-count { font-size: 11px; color: var(--color-text-tertiary); }
+.dp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
+.dp-item { display: flex; align-items: center; gap: 7px; padding: 7px 10px; cursor: pointer; font-size: 12px; border-bottom: 0.5px solid var(--color-border-tertiary); border-right: 0.5px solid var(--color-border-tertiary); transition: background 0.1s; user-select: none; }
+.dp-item:hover { background: var(--color-background-secondary); }
+.dp-item:nth-child(4n) { border-right: none; }
+.dp-item:nth-last-child(-n+4) { border-bottom: none; }
+/* last row fix — handled by JS */
+.chk { width: 14px; height: 14px; border: 0.5px solid var(--color-border-secondary); border-radius: 3px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.1s; }
+.chk.chk-m { background: #185FA5; border-color: #185FA5; }
+.chk.chk-o { background: #3B6D11; border-color: #3B6D11; }
+.chk svg { display: none; }
+.chk.chk-m svg, .chk.chk-o svg { display: block; }
+
+/* score */
+.score-wrap { display: flex; gap: 8px; flex-wrap: wrap; }
+.score-btn { min-width: 44px; padding: 6px 12px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); cursor: pointer; font-size: 13px; background: var(--color-background-secondary); color: var(--color-text-primary); font-family: inherit; transition: all 0.12s; }
+.score-btn:hover { border-color: #185FA5; color: #185FA5; }
+.score-btn.active { background: #185FA5; color: #fff; border-color: #185FA5; font-weight: 500; }
+
+.btn-row { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+.btn-save { padding: 8px 20px; background: #185FA5; color: #fff; border: none; border-radius: var(--border-radius-md); font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; }
+.btn-save:hover { background: #0C447C; }
+.btn-clear { padding: 8px 16px; background: transparent; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); font-size: 13px; cursor: pointer; color: var(--color-text-primary); display: flex; align-items: center; gap: 6px; font-family: inherit; }
+.btn-clear:hover { background: var(--color-background-secondary); }
+.btn-export { padding: 8px 18px; background: #3B6D11; color: #fff; border: none; border-radius: var(--border-radius-md); font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; }
+.btn-export:hover { background: #27500A; }
+.btn-del { padding: 5px 9px; background: transparent; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); font-size: 12px; cursor: pointer; color: #A32D2D; font-family: inherit; }
+.btn-del:hover { background: #FCEBEB; }
+.alert { padding: 10px 14px; border-radius: var(--border-radius-md); font-size: 13px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.alert-ok { background: #EAF3DE; color: #27500A; }
+.alert-err { background: #FCEBEB; color: #791F1F; }
+#alert-box { display: none; }
+
+.stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 1rem; }
+.stat { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px; text-align: center; }
+.stat-n { font-size: 22px; font-weight: 500; }
+.stat-l { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+.search-export-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.tbl-wrap { overflow-x: auto; }
+table.rec { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+table.rec th { background: var(--color-background-secondary); padding: 8px 10px; text-align: left; font-weight: 500; border-bottom: 0.5px solid var(--color-border-secondary); color: var(--color-text-secondary); white-space: nowrap; }
+table.rec td { padding: 8px 10px; border-bottom: 0.5px solid var(--color-border-tertiary); vertical-align: top; word-break: break-word; }
+table.rec tr:hover td { background: var(--color-background-secondary); }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+.bm { background: #E6F1FB; color: #0C447C; }
+.bo { background: #EAF3DE; color: #27500A; }
+.bs1 { background: #FCEBEB; color: #791F1F; }
+.bs2 { background: #FAEEDA; color: #633806; }
+.bs3 { background: #E6F1FB; color: #0C447C; }
+.bs4 { background: #EAF3DE; color: #27500A; }
+.bs5 { background: #EAF3DE; color: #173404; }
+.empty { text-align: center; padding: 2rem; color: var(--color-text-tertiary); }
+.empty i { font-size: 30px; display: block; margin-bottom: 8px; }
+.tag-list { display: flex; flex-wrap: wrap; gap: 3px; }
+</style>
+
+<h2 class="sr-only">ระบบบันทึกตัวชี้วัด KPI การประเมินผลการปฏิบัติงาน จังหวัดขอนแก่น</h2>
+<div class="wrap">
+
+<div class="tab-row">
+  <div class="tab active" onclick="switchTab(this,'form')"><i class="ti ti-pencil" aria-hidden="true"></i> บันทึกข้อมูล</div>
+  <div class="tab" onclick="switchTab(this,'records')"><i class="ti ti-list" aria-hidden="true"></i> ข้อมูลทั้งหมด <span id="cnt-badge"></span></div>
+</div>
+
+<!-- TAB FORM -->
+<div id="tab-form" class="tab-content active">
+  <div id="alert-box" class="alert"></div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-user-circle" aria-hidden="true"></i> ข้อมูลผู้บันทึก</div>
+    <div class="form-grid three">
+      <div class="fg"><label>ชื่อ-สกุลผู้บันทึก <span class="req">*</span></label><input id="r-name" type="text" placeholder="ชื่อ นามสกุล"></div>
+      <div class="fg"><label>ตำแหน่ง <span class="req">*</span></label><input id="r-pos" type="text" placeholder="ตำแหน่งงาน"></div>
+      <div class="fg"><label>หน่วยงาน <span class="req">*</span></label><input id="r-dept" type="text" placeholder="ชื่อหน่วยงาน"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="ti ti-target" aria-hidden="true"></i> รายละเอียดตัวชี้วัด</div>
+    <div class="form-grid">
+
+      <div class="fg full">
+        <label>1. งานในความรับผิดชอบตามข้อตกลง <span class="req">*</span></label>
+        <input id="f-work" type="text" placeholder="ระบุงานหรือภารกิจที่รับผิดชอบตามข้อตกลง">
+      </div>
+
+      <div class="fg full">
+        <label>2. ชื่อตัวชี้วัด <span class="req">*</span></label>
+        <input id="f-kpi-name" type="text" placeholder="ชื่อตัวชี้วัด">
+      </div>
+
+      <!-- ข้อ 3 ประเภทตัวชี้วัด -->
+      <div class="fg full">
+        <label>3. ประเภทตัวชี้วัด <span class="req">*</span></label>
+        <div class="type-toggle" style="margin-top:4px">
+          <button class="type-btn" id="btn-m" onclick="setType('mandatory')"><span class="dot dot-m"></span> บังคับ</button>
+          <button class="type-btn" id="btn-o" onclick="setType('optional')"><span class="dot dot-o"></span> เลือก</button>
+        </div>
+
+        <!-- panel บังคับ -->
+        <div class="district-panel" id="panel-m">
+          <div class="dp-header">
+            <div class="dp-header-left">
+              <span style="color:#0C447C">อำเภอที่บังคับ</span>
+              <button class="dp-all-btn" id="all-btn-m" onclick="toggleAll('mandatory')">ทุกอำเภอ</button>
+            </div>
+            <span class="dp-count" id="count-m">เลือก 0 / 26 อำเภอ</span>
+          </div>
+          <div class="dp-grid" id="grid-m"></div>
+        </div>
+
+        <!-- panel เลือก -->
+        <div class="district-panel" id="panel-o">
+          <div class="dp-header">
+            <div class="dp-header-left">
+              <span style="color:#27500A">อำเภอที่เลือก</span>
+              <button class="dp-all-btn" id="all-btn-o" onclick="toggleAll('optional')">ทุกอำเภอ</button>
+            </div>
+            <span class="dp-count" id="count-o">เลือก 0 / 26 อำเภอ</span>
+          </div>
+          <div class="dp-grid" id="grid-o"></div>
+        </div>
+      </div>
+
+      <div class="fg">
+        <label>4. น้ำหนักที่กำหนด (%) <span class="req">*</span></label>
+        <input id="f-weight" type="number" min="0" max="100" placeholder="0 – 100">
+      </div>
+      <div class="fg"></div>
+
+      <div class="fg full">
+        <label>5. เป้าหมาย / คำอธิบายเพิ่มเติม</label>
+        <textarea id="f-goal" placeholder="ระบุเป้าหมายเชิงปริมาณ/คุณภาพ และคำอธิบายเพิ่มเติม"></textarea>
+      </div>
+
+      <div class="fg full">
+        <label>6. หลักฐานประกอบการพิจารณา</label>
+        <textarea id="f-evidence" placeholder="ระบุหลักฐาน เช่น รายงาน, รูปภาพ, เอกสาร, URL..."></textarea>
+      </div>
+
+      <hr class="divider">
+
+      <div class="fg full">
+        <label>ระดับคะแนน <span class="req">*</span></label>
+        <div class="score-wrap">
+          <button class="score-btn" onclick="setScore(1)">๑ (1)</button>
+          <button class="score-btn" onclick="setScore(2)">๒ (2)</button>
+          <button class="score-btn" onclick="setScore(3)">๓ (3)</button>
+          <button class="score-btn" onclick="setScore(4)">๔ (4)</button>
+          <button class="score-btn" onclick="setScore(5)">๕ (5)</button>
+        </div>
+      </div>
+
+      <div class="fg"><label>ปีงบประมาณ</label><input id="f-year" type="text" placeholder="เช่น 2568"></div>
+      <div class="fg"><label>วันที่บันทึก</label><input id="f-date" type="date"></div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn-save" onclick="saveRec()"><i class="ti ti-device-floppy" aria-hidden="true"></i> บันทึกข้อมูล</button>
+    <button class="btn-clear" onclick="clearForm()"><i class="ti ti-eraser" aria-hidden="true"></i> ล้างฟอร์ม</button>
+  </div>
+</div>
+
+<!-- TAB RECORDS -->
+<div id="tab-records" class="tab-content">
+  <div class="stats-row">
+    <div class="stat"><div class="stat-n" id="st-total">0</div><div class="stat-l">รายการทั้งหมด</div></div>
+    <div class="stat"><div class="stat-n" id="st-avg">—</div><div class="stat-l">คะแนนเฉลี่ย</div></div>
+    <div class="stat"><div class="stat-n" id="st-recorders">0</div><div class="stat-l">ผู้บันทึก</div></div>
+    <div class="stat"><div class="stat-n" id="st-today">0</div><div class="stat-l">บันทึกวันนี้</div></div>
+  </div>
+  <div class="search-export-row">
+    <input type="text" id="search" placeholder="ค้นหา ชื่อ / ตัวชี้วัด / หน่วยงาน / อำเภอ..." style="max-width:300px;" oninput="renderTable()">
+    <button class="btn-export" onclick="exportExcel()"><i class="ti ti-file-spreadsheet" aria-hidden="true"></i> Export Excel</button>
+  </div>
+  <div class="tbl-wrap">
+    <table class="rec">
+      <thead>
+        <tr>
+          <th style="width:32px">#</th>
+          <th style="width:88px">วันที่</th>
+          <th style="width:130px">ผู้บันทึก / หน่วยงาน</th>
+          <th style="width:155px">งานในความรับผิดชอบ</th>
+          <th style="width:140px">ชื่อตัวชี้วัด</th>
+          <th style="width:65px">ประเภท</th>
+          <th style="width:145px">อำเภอ</th>
+          <th style="width:55px">น้ำหนัก</th>
+          <th style="width:52px">คะแนน</th>
+          <th style="width:38px"></th>
+        </tr>
+      </thead>
+      <tbody id="tbl-body">
+        <tr><td colspan="10"><div class="empty"><i class="ti ti-inbox" aria-hidden="true"></i>ยังไม่มีข้อมูล</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<script>
+const DISTRICTS = [
+  'เมืองขอนแก่น','บ้านฝาง','พระยืน','หนองเรือ','ชุมแพ','สีชมพู',
+  'น้ำพอง','อุบลรัตน์','กระนวน','บ้านไผ่','เปือยน้อย','พล',
+  'แวงใหญ่','แวงน้อย','หนองสองห้อง','ภูเวียง','มัญจาคีรี','ชนบท',
+  'เขาสวนกวาง','ภูผาม่าน','ซำสูง','โคกโพธิ์ไชย','หนองนาคำ','บ้านแฮด',
+  'โนนศิลา','เวียงเก่า'
+];
+
+let records = [];
+try { records = JSON.parse(localStorage.getItem('kpi_v4') || '[]'); } catch(e) {}
+
+let selType = null;
+let selScore = null;
+let selDistricts = new Set();
+
+function buildGrid(kind) {
+  const id = kind === 'mandatory' ? 'grid-m' : 'grid-o';
+  const grid = document.getElementById(id);
+  const chkCls = kind === 'mandatory' ? 'chk-m' : 'chk-o';
+  grid.innerHTML = DISTRICTS.map((d, i) => `
+    <div class="dp-item" onclick="toggleDistrict('${d}',this,'${chkCls}')" id="di-${kind}-${i}">
+      <span class="chk" id="chk-${kind}-${i}">
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1.5 5L4 7.5L8.5 2.5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span>${d}</span>
+    </div>`).join('');
+}
+
+buildGrid('mandatory');
+buildGrid('optional');
+
+function toggleDistrict(name, el, chkCls) {
+  const kind = chkCls === 'chk-m' ? 'mandatory' : 'optional';
+  const idx = DISTRICTS.indexOf(name);
+  const chkEl = document.getElementById('chk-' + kind + '-' + idx);
+  if (selDistricts.has(name)) {
+    selDistricts.delete(name);
+    chkEl.className = 'chk';
+  } else {
+    selDistricts.add(name);
+    chkEl.className = 'chk ' + chkCls;
+  }
+  updateDistrictCount(kind);
+  updateAllBtn(kind, chkCls);
+}
+
+function updateDistrictCount(kind) {
+  const cnt = selDistricts.size;
+  document.getElementById('count-' + (kind === 'mandatory' ? 'm' : 'o')).textContent =
+    cnt === 26 ? 'ทุกอำเภอ (26)' : `เลือก ${cnt} / 26 อำเภอ`;
+}
+
+function updateAllBtn(kind, chkCls) {
+  const btnId = kind === 'mandatory' ? 'all-btn-m' : 'all-btn-o';
+  const btn = document.getElementById(btnId);
+  const all = selDistricts.size === 26;
+  btn.className = 'dp-all-btn' + (all ? (' ' + (chkCls === 'chk-m' ? 'checked-m' : 'checked-o')) : '');
+}
+
+function toggleAll(kind) {
+  const chkCls = kind === 'mandatory' ? 'chk-m' : 'chk-o';
+  const all = selDistricts.size === DISTRICTS.length;
+  selDistricts.clear();
+  if (!all) DISTRICTS.forEach(d => selDistricts.add(d));
+  DISTRICTS.forEach((d, i) => {
+    document.getElementById('chk-' + kind + '-' + i).className =
+      'chk' + (!all ? (' ' + chkCls) : '');
+  });
+  updateDistrictCount(kind);
+  updateAllBtn(kind, chkCls);
+}
+
+function setType(t) {
+  selType = t;
+  selDistricts.clear();
+  const chkCls = t === 'mandatory' ? 'chk-m' : 'chk-o';
+  DISTRICTS.forEach((d, i) => {
+    const mk = document.getElementById('chk-mandatory-' + i);
+    const ok = document.getElementById('chk-optional-' + i);
+    if (mk) mk.className = 'chk';
+    if (ok) ok.className = 'chk';
+  });
+  document.getElementById('btn-m').className = 'type-btn' + (t === 'mandatory' ? ' sel-m' : '');
+  document.getElementById('btn-o').className = 'type-btn' + (t === 'optional' ? ' sel-o' : '');
+  document.getElementById('panel-m').className = 'district-panel' + (t === 'mandatory' ? ' show' : '');
+  document.getElementById('panel-o').className = 'district-panel' + (t === 'optional' ? ' show' : '');
+  document.getElementById('count-m').textContent = 'เลือก 0 / 26 อำเภอ';
+  document.getElementById('count-o').textContent = 'เลือก 0 / 26 อำเภอ';
+  document.getElementById('all-btn-m').className = 'dp-all-btn';
+  document.getElementById('all-btn-o').className = 'dp-all-btn';
+}
+
+function setScore(n) {
+  selScore = n;
+  document.querySelectorAll('.score-btn').forEach((b, i) => b.classList.toggle('active', i+1 === n));
+}
+
+function switchTab(el, name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'records') { renderTable(); updateStats(); }
+}
+
+function showAlert(msg, type) {
+  const b = document.getElementById('alert-box');
+  b.className = 'alert alert-' + type;
+  b.innerHTML = '<i class="ti ti-' + (type==='ok'?'circle-check':'alert-circle') + '" aria-hidden="true"></i> ' + msg;
+  b.style.display = 'flex';
+  setTimeout(() => b.style.display = 'none', 3500);
+}
+
+function saveRec() {
+  const name = document.getElementById('r-name').value.trim();
+  const pos  = document.getElementById('r-pos').value.trim();
+  const dept = document.getElementById('r-dept').value.trim();
+  const work = document.getElementById('f-work').value.trim();
+  const kpiName = document.getElementById('f-kpi-name').value.trim();
+  const weight  = document.getElementById('f-weight').value.trim();
+
+  if (!name || !pos || !dept || !work || !kpiName || !selType || !weight || !selScore) {
+    showAlert('กรุณากรอกข้อมูลที่จำเป็น (*) ให้ครบถ้วน', 'err'); return;
+  }
+  if (selDistricts.size === 0) {
+    showAlert('กรุณาเลือกอำเภออย่างน้อย 1 อำเภอ หรือกด "ทุกอำเภอ"', 'err'); return;
+  }
+
+  const today = new Date().toISOString().split('T')[0];
+  const distList = [...selDistricts];
+  const allSelected = distList.length === 26;
+  const rec = {
+    id: Date.now(),
+    recorderName: name, recorderPos: pos, recorderDept: dept,
+    work, kpiName,
+    kpiType: selType,
+    kpiTypeLabel: selType === 'mandatory' ? 'บังคับ' : 'เลือก',
+    districts: distList,
+    allDistricts: allSelected,
+    weight,
+    goal:     document.getElementById('f-goal').value.trim(),
+    evidence: document.getElementById('f-evidence').value.trim(),
+    score:    selScore,
+    year:     document.getElementById('f-year').value.trim(),
+    date:     document.getElementById('f-date').value || today,
+    savedAt:  new Date().toLocaleString('th-TH')
+  };
+
+  records.push(rec);
+  try { localStorage.setItem('kpi_v4', JSON.stringify(records)); } catch(e) {}
+  updateBadge();
+  showAlert('บันทึกข้อมูลเรียบร้อยแล้ว', 'ok');
+  clearForm();
+}
+
+function clearForm() {
+  ['f-work','f-kpi-name','f-goal','f-evidence','f-year'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-weight').value = '';
+  document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+  selScore = null; selType = null; selDistricts.clear();
+  document.querySelectorAll('.score-btn').forEach(b => b.classList.remove('active'));
+  ['btn-m','btn-o'].forEach(id => document.getElementById(id).className = 'type-btn');
+  document.getElementById('panel-m').className = 'district-panel';
+  document.getElementById('panel-o').className = 'district-panel';
+  DISTRICTS.forEach((d, i) => {
+    const mk = document.getElementById('chk-mandatory-' + i);
+    const ok = document.getElementById('chk-optional-' + i);
+    if (mk) mk.className = 'chk';
+    if (ok) ok.className = 'chk';
+  });
+  document.getElementById('count-m').textContent = 'เลือก 0 / 26 อำเภอ';
+  document.getElementById('count-o').textContent = 'เลือก 0 / 26 อำเภอ';
+  ['all-btn-m','all-btn-o'].forEach(id => document.getElementById(id).className = 'dp-all-btn');
+}
+
+function delRec(id) {
+  if (!confirm('ต้องการลบรายการนี้?')) return;
+  records = records.filter(r => r.id !== id);
+  try { localStorage.setItem('kpi_v4', JSON.stringify(records)); } catch(e) {}
+  renderTable(); updateStats(); updateBadge();
+}
+
+function updateBadge() {
+  document.getElementById('cnt-badge').textContent = records.length ? '(' + records.length + ')' : '';
+}
+
+function updateStats() {
+  document.getElementById('st-total').textContent = records.length;
+  document.getElementById('st-avg').textContent = records.length
+    ? (records.reduce((s,r) => s+r.score,0)/records.length).toFixed(2) : '—';
+  document.getElementById('st-recorders').textContent = new Set(records.map(r => r.recorderName)).size;
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('st-today').textContent = records.filter(r => r.date === today).length;
+}
+
+function renderTable() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const list = records.filter(r =>
+    (r.recorderName + r.kpiName + r.recorderDept + r.work + (r.districts||[]).join(' ')).toLowerCase().includes(q)
+  ).slice().reverse();
+
+  const body = document.getElementById('tbl-body');
+  if (!list.length) {
+    body.innerHTML = '<tr><td colspan="10"><div class="empty"><i class="ti ti-inbox" aria-hidden="true"></i>' +
+      (records.length ? 'ไม่พบข้อมูลที่ค้นหา' : 'ยังไม่มีข้อมูล') + '</div></td></tr>';
+    return;
+  }
+  body.innerHTML = list.map((r,i) => {
+    const distHTML = r.allDistricts
+      ? '<span class="badge ' + (r.kpiType==='mandatory'?'bm':'bo') + '">ทุกอำเภอ (26)</span>'
+      : (r.districts||[]).map(d => `<span class="badge ${r.kpiType==='mandatory'?'bm':'bo'}" style="margin:1px">${d}</span>`).join(' ');
+    return `<tr>
+      <td style="color:var(--color-text-tertiary);text-align:center">${list.length-i}</td>
+      <td style="font-size:11px">${r.date}<br><span style="color:var(--color-text-tertiary)">${r.year||''}</span></td>
+      <td><span style="font-weight:500;font-size:12px">${r.recorderName}</span><br>
+          <span style="font-size:11px;color:var(--color-text-secondary)">${r.recorderPos}</span><br>
+          <span style="font-size:11px;color:var(--color-text-tertiary)">${r.recorderDept}</span></td>
+      <td style="font-size:12px">${r.work}</td>
+      <td style="font-size:12px">${r.kpiName}</td>
+      <td><span class="badge ${r.kpiType==='mandatory'?'bm':'bo'}">${r.kpiTypeLabel}</span></td>
+      <td><div class="tag-list">${distHTML}</div></td>
+      <td style="text-align:center;font-size:12px">${r.weight}%</td>
+      <td style="text-align:center"><span class="badge bs${r.score}">${r.score}</span></td>
+      <td><button class="btn-del" onclick="delRec(${r.id})" aria-label="ลบ"><i class="ti ti-trash" aria-hidden="true"></i></button></td>
+    </tr>`;
+  }).join('');
+}
+
+function exportExcel() {
+  if (!records.length) { alert('ไม่มีข้อมูลสำหรับ Export'); return; }
+  const headers = [
+    'ลำดับ','วันที่บันทึก','ปีงบประมาณ','เวลาที่บันทึก',
+    'ชื่อ-สกุลผู้บันทึก','ตำแหน่ง','หน่วยงาน',
+    '1. งานในความรับผิดชอบตามข้อตกลง',
+    '2. ชื่อตัวชี้วัด',
+    '3. ประเภทตัวชี้วัด',
+    '3.1 อำเภอที่ใช้',
+    '4. น้ำหนักที่กำหนด (%)',
+    '5. เป้าหมาย/คำอธิบายเพิ่มเติม',
+    '6. หลักฐานประกอบการพิจารณา',
+    'ระดับคะแนน'
+  ];
+  const rows = records.map((r,i) => [
+    i+1, r.date, r.year||'-', r.savedAt,
+    r.recorderName, r.recorderPos, r.recorderDept,
+    r.work, r.kpiName, r.kpiTypeLabel,
+    r.allDistricts ? 'ทุกอำเภอ (26)' : (r.districts||[]).join(', '),
+    r.weight, r.goal||'-', r.evidence||'-', r.score
+  ]);
+  const ws = XLSX.utils.aoa_to_sheet([headers,...rows]);
+  ws['!cols'] = [5,12,10,18,20,18,18,32,28,12,40,10,35,35,10].map(w=>({wch:w}));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'KPI บันทึก');
+  XLSX.writeFile(wb, 'KPI_Records_' + new Date().toISOString().split('T')[0] + '.xlsx');
+}
+
+document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+updateBadge();
+</script>
